@@ -113,9 +113,7 @@ final class TreeScanner
             return $paths;
         }
 
-        if (!isset($paths[$twig])) {
-            $paths[$twig] = [];
-        }
+        $paths[$twig] ??= [];
 
         $paths[$twig] = static::branch($paths[$twig], $branches);
 
