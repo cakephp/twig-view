@@ -37,7 +37,9 @@ class TwigViewTest extends TestCase
     /**
      * @var \TestApp\View\AppView
      */
-    protected $view;
+    protected AppView $view;
+
+    protected array $cleanupFiles = [];
 
     protected function setUp(): void
     {
@@ -46,8 +48,16 @@ class TwigViewTest extends TestCase
         Configure::write('App.encoding', 'UTF-8');
 
         $this->view = new AppView();
-        if (file_exists(TMP . 'secret.txt')) {
-            unlink(TMP . 'secret.txt');
+    }
+
+    public function tearDown(): void
+    {
+        parent::tearDown();
+
+        foreach ($this->cleanupFiles as $file) {
+            if (file_exists($file)) {
+                unlink($file);
+            }
         }
     }
 
@@ -266,6 +276,7 @@ TEXT;
         if (!is_dir(TMP)) {
             mkdir(TMP, 0777, true);
         }
+        $this->cleanupFiles[] = $path;
 
         file_put_contents($path, 'SECRET DATA from /tmp/secret.txt');
         $view = new AppView();
@@ -275,12 +286,13 @@ TEXT;
         $view->render('template_path_restriction');
     }
 
-    public function testTemplatePathRestrictionRelativePath(): void
+    public function testTemplatePathRestrictionPrefixAndRelativePath(): void
     {
         $path = TMP . 'secret.txt';
         if (!is_dir(TMP)) {
             mkdir(TMP, 0777, true);
         }
+        $this->cleanupFiles[] = $path;
 
         $base = ROOT;
         $slashes = substr_count($base, DIRECTORY_SEPARATOR);
@@ -288,6 +300,36 @@ TEXT;
         file_put_contents($path, 'SECRET DATA from /tmp/secret.txt');
         $view = new AppView();
         $view->set('item', $includePath);
+        $this->expectException(LoaderError::class);
+        $this->expectExceptionMessage('Could not find template');
+        $view->render('template_path_restriction');
+    }
+
+    public function testTemplatePathRestrictionRelativePath(): void
+    {
+        // Templates outside of a template path should not be readable.
+        $path = TEST_APP . 'secret.twig';
+        file_put_contents($path, 'non-template data');
+        $this->cleanupFiles[] = $path;
+
+        $view = new AppView();
+        $view->set('item', '../secret');
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage('Plugin name cannot be empty');
+        $view->render('template_path_restriction');
+    }
+
+    public function testTemplatePathRestrictionPluginRelativePath(): void
+    {
+        $this->loadPlugins(['TestTwigView']);
+
+        // Templates outside of a plugin template path should not be readable.
+        $path = TEST_APP . 'plugins/TestTwigView/secret.twig';
+        file_put_contents($path, 'non-template data');
+        $this->cleanupFiles[] = $path;
+
+        $view = new AppView();
+        $view->set('item', 'TestTwigView.../secret');
         $this->expectException(LoaderError::class);
         $this->expectExceptionMessage('Could not find template');
         $view->render('template_path_restriction');
