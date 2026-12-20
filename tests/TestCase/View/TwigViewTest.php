@@ -34,9 +34,6 @@ use Twig\Extra\Markdown\DefaultMarkdown;
  */
 class TwigViewTest extends TestCase
 {
-    /**
-     * @var \TestApp\View\AppView
-     */
     protected AppView $view;
 
     protected array $cleanupFiles = [];
@@ -50,7 +47,7 @@ class TwigViewTest extends TestCase
         $this->view = new AppView();
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         parent::tearDown();
 
