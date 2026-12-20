@@ -5,10 +5,8 @@ use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\Class_\ConvertStaticToSelfRector;
 use Rector\CodeQuality\Rector\FuncCall\CompactToVariablesRector;
 use Rector\CodingStyle\Rector\Assign\SplitDoubleAssignRector;
-use Rector\CodingStyle\Rector\Catch_\CatchExceptionNameMatchingTypeRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
-use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Set\ValueObject\SetList;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictFluentReturnRector;
@@ -38,8 +36,6 @@ return RectorConfig::configure()
 
     ->withSkip([
         ClassPropertyAssignToConstructorPromotionRector::class,
-        CatchExceptionNameMatchingTypeRector::class,
-        ClosureToArrowFunctionRector::class,
         RemoveUselessReturnTagRector::class,
         CompactToVariablesRector::class,
         ReturnTypeFromStrictFluentReturnRector::class,
