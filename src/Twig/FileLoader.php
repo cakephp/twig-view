@@ -95,20 +95,21 @@ class FileLoader implements LoaderInterface
         $templatePaths = App::path('templates');
         if (file_exists($name)) {
             $name = str_replace('//', '/', $name);
-            $namePath = realpath($name);
             // Check both app template paths and all plugins,
             // as template from element() end up here too.
             // We also need to protect against `{% include var_name %}`
             // where var_name is request data.
             foreach ($templatePaths as $templatePath) {
-                if ($namePath !== false && str_starts_with($namePath, $templatePath)) {
-                    return $name;
+                $path = $this->checkTemplatePath($name, $templatePath);
+                if ($path !== null) {
+                    return $path;
                 }
             }
             foreach (Plugin::loaded() as $pluginName) {
                 $pluginPath = Plugin::templatePath($pluginName);
-                if (str_starts_with($name, $pluginPath)) {
-                    return $name;
+                $path = $this->checkTemplatePath($name, $pluginPath);
+                if ($path !== null) {
+                    return $path;
                 }
             }
 
@@ -121,6 +122,7 @@ class FileLoader implements LoaderInterface
         if ($plugin !== null) {
             $templatePath = Plugin::templatePath($plugin);
             $path = $this->checkExtensions($templatePath . $name);
+            $path = $this->checkTemplatePath($path, $templatePath);
             if ($path !== null) {
                 return $path;
             }
@@ -131,6 +133,7 @@ class FileLoader implements LoaderInterface
 
         foreach ($templatePaths as $templatePath) {
             $path = $this->checkExtensions($templatePath . $name);
+            $path = $this->checkTemplatePath($path, $templatePath);
             if ($path !== null) {
                 return $path;
             }
@@ -156,11 +159,10 @@ class FileLoader implements LoaderInterface
     }
 
     /**
-     * Check partial path with all template file extensions to see
-     * which file exists.
+     * Resolve a template name to a file name with one of the configured extensions.
      *
      * @param string $partial Template path excluding extension
-     * @return string|null
+     * @return string|null The template path with an extension or null
      */
     public function checkExtensions(string $partial): ?string
     {
@@ -169,6 +171,29 @@ class FileLoader implements LoaderInterface
             if (file_exists($path)) {
                 return $path;
             }
+        }
+
+        return null;
+    }
+
+    /**
+     * Validate that the path to a template is within a configured templatePath
+     *
+     * @param ?string $path The non-canonicalized path to a template.
+     * @param string $templatePath A template path to check containment with.
+     * @return ?string
+     */
+    protected function checkTemplatePath(?string $path, string $templatePath): ?string
+    {
+        if ($path === null) {
+            return null;
+        }
+        $path = realpath($path);
+        if ($path === false) {
+            return null;
+        }
+        if (str_starts_with($path, $templatePath)) {
+            return $path;
         }
 
         return null;
